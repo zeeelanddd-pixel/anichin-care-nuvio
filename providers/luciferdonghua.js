@@ -4,18 +4,20 @@
  * Does not bypass challenges, login requirements, tokens, or access restrictions.
  *
  * Site-specific settings are the variables below. Everything between the
- * SHARED ENGINE markers is identical in anichin-care.js, animexin.js,
- * donghuastream.js and luciferdonghua.js (all four sites use the same WordPress theme). Edit it in
+ * SHARED ENGINE markers is identical in every provider that carries them. Edit it in
  * anichin-care.js, then run `node tools/sync-engine.js`; the contract test fails if they differ.
  */
-var VERSION = "1.9.0";
+var VERSION = "1.10.0";
 var PROVIDER = "LuciferDonghua";
 var LOG_NAME = "LuciferDonghuaCare";
-var BASE = "https://luciferdonghua.in";
+var BASE = "https://luciferdonghua.org";
 // true: when nothing is found, show one "⚠" card that says why. Set to false to hide it.
 var SHOW_DIAGNOSTICS = true;
 
 /* ==== SHARED ENGINE START ==== */
+// Sites whose pages differ from the shared WordPress theme (animechina.js, dongsub.js) define SITE_HOOKS in their own
+// header: { search(title, season, deadline), parseEpisodes(html, pageUrl) }. Everything else stays identical.
+var HOOKS = (typeof SITE_HOOKS !== "undefined" && SITE_HOOKS) ? SITE_HOOKS : {};
 var UA = "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/124.0 Mobile Safari/537.36";
 var MAX_RESULTS = 16;
 var REQUEST_BUDGET_MS = 45000;
@@ -24,8 +26,12 @@ var TMDB_KEY = (typeof TMDB_API_KEY !== "undefined" && TMDB_API_KEY) ? String(TM
 
 // Hosts whose embed pages this provider knows how to read (subdomains included).
 var KNOWN_HOSTS = /(?:^|\.)(?:ok\.ru|odnoklassniki\.ru|rumble\.com|dailymotion\.com|dmcdn\.net|dai\.ly|d\.tube|dtube\.video|odysee\.com|odysee\.tv|lbry\.tv)$/;
+// Player pages whose media link is hidden only by the standard "packer" script obfuscation (no key, token or login involved).
+var PACKED_HOSTS = /(?:^|\.)(?:morencius|vidhide|streamwish|rubyvidhub|streamruby|rubystm|stmruby|nuvorel)\.[a-z.]+$|(?:^|\.)yurn\.online$/;
+var DTUBE_CDN = "https://nas1.d.tube";
+var B58 = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
 // Players that need scripts or tokens this project does not work around; never fetched.
-var UNREADABLE_HOSTS = /(?:^|\.)(?:mega\.(?:nz|io)|streamwish|hlswish|embedwish|awish|dood|d000d|ds2play|vidhide|filemoon|mixdrop|streamtape|voe|vtube|drive\.google\.com|youtube\.com|youtu\.be|facebook\.com|vikingfile\.com|transfernow\.net|terabox)(?:\.|$)/i;
+var UNREADABLE_HOSTS = /(?:^|\.)(?:mega\.(?:nz|io)|hlswish|embedwish|awish|dood|d000d|ds2play|filemoon|mixdrop|streamtape|voe|vtube|drive\.google\.com|youtube\.com|youtu\.be|facebook\.com|vikingfile\.com|transfernow\.net|terabox)(?:\.|$)/i;
 var OKRU_QUALITY = { mobile: 144, lowest: 240, low: 360, sd: 480, hd: 720, full: 1080, quad: 1440, ultra: 2160 };
 // Words that describe the release rather than the series; ignored when comparing titles.
 var NOISE_WORDS = /\b(?:episode|eps?)\s*\d+(?:\.\d+)?(?:\s+\d+)?\b|\b(?:sub|subs|subtitle|subtitles|indo|indonesia|indonesian|english|eng|hardsub|softsub|dub|dubbed|multiple|multi)\b/g;
@@ -98,13 +104,17 @@ function sameUrl(a, b) {
   function clean(u) { return String(u || "").split("#")[0].replace(/\/+$/, "").toLowerCase(); }
   return clean(a) === clean(b);
 }
-function isKnownHost(h) { return KNOWN_HOSTS.test(h || ""); }
+function isKnownHost(h) { return KNOWN_HOSTS.test(h || "") || PACKED_HOSTS.test(h || ""); }
 function isMedia(u) { return /\.(?:m3u8|mp4)(?:$|[?#])/i.test(String(u || "")); }
 function sourceName(h) {
   if (/(?:^|\.)(?:ok\.ru|odnoklassniki\.ru|okcdn\.ru|mycdn\.me)$/.test(h)) return "OK.ru";
   if (/(?:^|\.)(?:rumble\.com|rumble\.cloud|rmbl\.ws)$/.test(h)) return "Rumble";
   if (/(?:^|\.)(?:dailymotion\.com|dmcdn\.net|dai\.ly)$/.test(h)) return "Dailymotion";
   if (/(?:^|\.)(?:odysee\.com|odysee\.tv|odycdn\.com|lbry\.tv)$/.test(h)) return "Odysee";
+  if (/(?:^|\.)(?:d\.tube|dtube\.video)$/.test(h)) return "DTube";
+  if (/(?:^|\.)(?:morencius|vidhide|yurn)\./.test(h)) return "VidHide";
+  if (/(?:^|\.)(?:rubyvidhub|streamruby|rubystm|stmruby|nuvorel)\./.test(h)) return "StreamRuby";
+  if (/(?:^|\.)streamwish\./.test(h)) return "Streamwish";
   return h || PROVIDER;
 }
 function compact(s) { return String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, ""); }
@@ -365,6 +375,7 @@ function hasSeriesPage(ranked) {
   return false;
 }
 function searchTitle(title, season, deadline) {
+  if (HOOKS.search) return HOOKS.search(title, season, deadline);
   var queries = queryVariants(title), i = 0;
   function sample(items) { return items.slice(0, 2).map(function (x) { return clip(x.title, 34); }).join(" | "); }
   function next() {
@@ -405,6 +416,7 @@ function episodeNumber(label, url) {
   return m ? Number(m[1]) : null;
 }
 function parseEpisodes(html, pageUrl) {
+  if (HOOKS.parseEpisodes) return HOOKS.parseEpisodes(html, pageUrl);
   var out = [], seen = {}, re = /<a\b([^>]*href=["']([^"']+)["'][^>]*)>([\s\S]*?)<\/a>/gi, m;
   while ((m = re.exec(html))) {
     var u = absUrl(m[2], pageUrl);
@@ -482,7 +494,7 @@ function parseServerLinks(html, pageUrl) {
     }
     seen[u] = true; out.push({ url: u, label: stripTags(label) || sourceName(h) });
   }
-  var sel = /<select\b[^>]*(?:class|name|id)=["'][^"']*mirror[^"']*["'][^>]*>([\s\S]*?)<\/select>/gi, sm;
+  var sel = /<select\b[^>]*(?:class|name|id)=["'][^"']*(?:mirror|cars)[^"']*["'][^>]*>([\s\S]*?)<\/select>/gi, sm;
   while ((sm = sel.exec(html))) {
     var opt = /<option\b([^>]*)>([\s\S]*?)<\/option>/gi, om;
     while ((om = opt.exec(sm[1]))) {
@@ -493,6 +505,11 @@ function parseServerLinks(html, pageUrl) {
   if (!out.length) {
     var data = /\bdata-(?:embed|video|iframe)=["']([^"']+)["']/gi, dm;
     while ((dm = data.exec(html))) add(dm[1], "Mirror", false);
+  }
+  if (!out.length) {
+    // Buttons and list items that carry the player URL in data-src / data-url (never <img>, whose data-src is a lazy poster).
+    var btn = /<(button|a|li|option)\b[^>]*?\bdata-(?:src|url|embed|video)=["']([^"']+)["'][^>]*>([\s\S]{0,300}?)<\/\1>/gi, bm;
+    while ((bm = btn.exec(html))) add(bm[2], bm[3], true);
   }
   // The page's default player is not always in the dropdown, so always read the iframes too.
   var iframe = /<iframe\b[^>]*\bsrc=["']([^"']+)["']/gi, fm, count = 0;
@@ -697,6 +714,88 @@ function resolveRumble(server, deadline) {
     return genericItems(r.text, r.url).map(function (it) { it.referer = server.url; return it; });
   });
 }
+// DTube: the embed id is base58 for a 128-bit value, which is the UUID of the HLS folder on the DTube CDN.
+// Decoded with plain byte arithmetic (the Nuvio runtime may lack BigInt).
+function b58ToUuid(id) {
+  id = String(id || "");
+  if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) return id;
+  if (!id) return "";
+  var bytes = [0], i, j;
+  for (i = 0; i < id.length; i++) {
+    var carry = B58.indexOf(id.charAt(i));
+    if (carry < 0) return "";
+    for (j = 0; j < bytes.length; j++) { carry += bytes[j] * 58; bytes[j] = carry & 255; carry = Math.floor(carry / 256); }
+    while (carry > 0) { bytes.push(carry & 255); carry = Math.floor(carry / 256); }
+  }
+  if (bytes.length > 16) return "";
+  var hex = "";
+  for (j = 15; j >= 0; j--) { var b = bytes[j] || 0; hex += (b < 16 ? "0" : "") + b.toString(16); }
+  return hex.slice(0, 8) + "-" + hex.slice(8, 12) + "-" + hex.slice(12, 16) + "-" + hex.slice(16, 20) + "-" + hex.slice(20, 32);
+}
+function dtubeId(u) {
+  var q = /[?&]v=([^&#]+)/.exec(String(u || ""));
+  if (q) return q[1];
+  var parts = String(u || "").replace(/^https?:\/\/[^/]+/i, "").split(/[?#]/)[0].split("/").filter(function (x) { return x; });
+  return parts.length ? parts[parts.length - 1] : "";
+}
+function resolveDTube(server, deadline) {
+  var uuid = b58ToUuid(dtubeId(server.url));
+  if (!uuid) return resolveGeneric(server, deadline);
+  var m3u8 = DTUBE_CDN + "/videos/" + uuid + "/master.m3u8";
+  return fetchText(m3u8, server.url, deadline).then(function (r) {
+    if (!r) { warn("DTube: video tidak ada di CDN"); return []; }
+    return [{ url: m3u8, quality: "Auto", referer: server.url, trusted: true }];
+  });
+}
+
+// "Packed" player pages (VidHide / StreamRuby families) publish their media link inside the standard
+// eval(function(p,a,c,k,e,d)...) packer. Expanding it is a word-for-word substitution with the page's own dictionary.
+function unpackPacker(text) {
+  var m = /eval\(function\(p,a,c,k,e,[dr]\)\{[\s\S]*?return p\}\('([\s\S]*?)',(\d+),(\d+),'([\s\S]*?)'\.split\('\|'\)/.exec(String(text || ""));
+  if (!m) return "";
+  var p = m[1], a = Number(m[2]), c = Number(m[3]), k = m[4].split("|");
+  if (!(a > 1) || c > 20000) return "";
+  function enc(n) { return (n < a ? "" : enc(Math.floor(n / a))) + ((n = n % a) > 35 ? String.fromCharCode(n + 29) : n.toString(36)); }
+  function put(word) { return function () { return word; }; }
+  while (c--) if (k[c]) p = p.replace(new RegExp("\\b" + enc(c) + "\\b", "g"), put(k[c]));
+  return p;
+}
+// A packed link must answer before it is offered, like the other resolvers that check their candidates.
+function probeOk(url, referer, deadline) {
+  if (Date.now() > deadline) return Promise.resolve(false);
+  return fetch(url, { method: "GET", headers: { "User-Agent": UA, "Referer": referer }, redirect: "follow" }).then(function (r) {
+    var status = Number(r && r.status) || (r && r.ok === false ? 500 : 200);
+    return status >= 200 && status < 400;
+  }).catch(function () { return false; });
+}
+function resolvePacked(server, deadline) {
+  return fetchText(server.url, BASE + "/", deadline).then(function (r) {
+    if (!r) return [];
+    var unpacked = unpackPacker(r.text);
+    var body = unpacked ? r.text + "\n" + unpacked : r.text;
+    var om = /^(https?:\/\/[^/]+)/i.exec(r.url);
+    var referer = (om ? om[1] : "") + "/";
+    var links = null, lm = /var\s+links\s*=\s*(\{[^}]+\})/.exec(unpacked);
+    if (lm) { try { links = JSON.parse(lm[1]); } catch (e) { links = null; } }
+    function fromScan() {
+      var scan = directMediaUrls(body, r.url).map(function (u) { return { url: u, quality: "Auto", referer: referer, trusted: true }; });
+      if (!scan.length) warn(hostOf(server.url) + ": halaman pemutar tidak memuat tautan video (" + embedHints(r.text, r.url) + ")");
+      return scan;
+    }
+    if (!links) return fromScan();
+    var keys = ["hls2", "hls4", "hls3"].concat(Object.keys(links).filter(function (key) { return ["hls2", "hls4", "hls3"].indexOf(key) < 0; })).slice(0, 5);
+    var urls = [];
+    keys.forEach(function (key) {
+      var u = absUrl(links[key], r.url);
+      if (u && urls.indexOf(u) < 0) urls.push(u);
+    });
+    return Promise.all(urls.map(function (u) { return probeOk(u, referer, deadline); })).then(function (oks) {
+      var good = [];
+      for (var i = 0; i < urls.length; i++) if (oks[i]) good.push({ url: urls[i], quality: "Auto", referer: referer, trusted: true });
+      return good.length ? good : fromScan();
+    });
+  });
+}
 function resolveServer(server, deadline, depth) {
   var h = hostOf(server.url), items;
   if (isMedia(server.url)) {
@@ -709,6 +808,10 @@ function resolveServer(server, deadline, depth) {
     items = resolveDailymotion(server, deadline);
   } else if (h === "rumble.com" && /\/embed\//i.test(server.url)) {
     items = resolveRumble(server, deadline);
+  } else if (/(?:^|\.)(?:d\.tube|dtube\.video)$/.test(h)) {
+    items = resolveDTube(server, deadline);
+  } else if (PACKED_HOSTS.test(h)) {
+    items = resolvePacked(server, deadline);
   } else {
     items = resolveGeneric(server, deadline, depth);
   }
