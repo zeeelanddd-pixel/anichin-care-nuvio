@@ -7,7 +7,7 @@ const test = require("node:test");
 const { load, at, V3, mirrorPage, dmMeta, epItem, epList, wpAnd } = require("./helpers");
 
 const AX = "https://animexin.dev";
-const DK = "https://luciferdonghua.in"; // any theme site: these scenarios are about the engine
+const DK = "https://luciferdonghua.org"; // any theme site: these scenarios are about the engine
 const TMDB = (kind, id) => "https://api.themoviedb.org/3/" + kind + "/" + id + "?language=en-US&append_to_response=alternative_titles&api_key=" + V3;
 
 /* ---- Beyond Time's Gaze on Animexin: curly apostrophe + continuous numbering ---- */
@@ -123,7 +123,7 @@ test("theme engine: reads the default Dailymotion player and the site's own play
   const { provider, calls } = load("luciferdonghua.js", routes, V3);
   const streams = await provider.getStreams("62940", "tv", 1, 100);
   const byUrl = (u) => streams.find((s) => s.url === u);
-  assert.equal(byUrl("https://cdn.example.net/dk-multi.m3u8").title, "Site Multi Sub Player • luciferdonghua.in");
+  assert.equal(byUrl("https://cdn.example.net/dk-multi.m3u8").title, "Site Multi Sub Player • luciferdonghua.org");
   assert.ok(byUrl("https://www.dailymotion.com/cdn/manifest/video/kdk.m3u8?auth=1"), "default Dailymotion player");
   assert.equal(byUrl("https://cdn.dmcdn.net/kdk/720.mp4?x=1").title, "Dailymotion • 720p");
   assert.equal(streams.length, 3);

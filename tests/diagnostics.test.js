@@ -77,13 +77,13 @@ function episodeRoutes(options, extra) {
 }
 
 test("diagnostics: only unsupported players are named, and they are never contacted", async () => {
-  const routes = episodeRoutes([["Mega", "https://mega.nz/embed/abc"], ["Streamwish", "https://streamwish.to/e/abc"]]);
+  const routes = episodeRoutes([["Mega", "https://mega.nz/embed/abc"], ["Dood", "https://dood.wf/e/abc"]]);
   const { provider, calls } = load("donghuastream.js", routes, V3, on);
   const card = only(await provider.getStreams("7", "tv", 1, 1));
-  assert.match(card.title, /halaman episode tidak memuat server yang didukung \(dilewati: mega\.nz, streamwish\.to\)/);
+  assert.match(card.title, /halaman episode tidak memuat server yang didukung \(dilewati: mega\.nz, dood\.wf\)/);
   assert.equal(card.name, "⚠ Server tidak didukung");
-  assert.equal(card.quality, "dilewati: mega.nz, streamwish.to");
-  assert.ok(!calls.some((c) => /mega\.nz|streamwish/.test(c.url)));
+  assert.equal(card.quality, "dilewati: mega.nz, dood.wf");
+  assert.ok(!calls.some((c) => /mega\.nz|dood\.wf/.test(c.url)));
 });
 
 test("diagnostics: a known host whose video was removed explains it", async () => {

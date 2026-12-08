@@ -7,7 +7,7 @@ const assert = require("node:assert/strict");
 const test = require("node:test");
 const { load, at, V3, mirrorPage, dmMeta, epItem, epList, wpAnd } = require("./helpers");
 
-const LD = "https://luciferdonghua.in";
+const LD = "https://luciferdonghua.org";
 const DS = "https://donghuastream.org";
 const tmdb = at("https://api.themoviedb.org/3/tv/7?language=en-US&append_to_response=alternative_titles&api_key=" + V3, { name: "Fake Show" });
 const on = { diagnostics: true };
@@ -43,7 +43,7 @@ test("embed pages: a wrapper around a known player is followed one level, relati
   const streams = await provider.getStreams("7", "tv", 1, 80);
   const urls = streams.map((s) => s.url);
 
-  assert.ok(urls.includes("https://luciferdonghua.in/media/ep80.mp4"), "relative /media/ link: " + urls.join(" "));
+  assert.ok(urls.includes("https://luciferdonghua.org/media/ep80.mp4"), "relative /media/ link: " + urls.join(" "));
   assert.ok(urls.includes("https://cdn.example.net/ep80/master.m3u8"), "protocol-relative link with \\u002F escapes");
   assert.ok(urls.includes("https://cdn.dmcdn.net/nested/720.mp4?x=1"), "player inside the wrapper page");
   assert.equal(streams.length, 4); // 1 + 1 + 2 (720p MP4 and HLS from the nested Dailymotion player)
@@ -59,7 +59,7 @@ test("embed pages: an unreadable embed is described on the card (size, iframe ho
   const { provider } = load("luciferdonghua.js", luciferRoutes([["V2", LD + "/embed/v2"]], [at(LD + "/embed/v2", embed)]), V3, on);
   const card = (await provider.getStreams("7", "tv", 1, 80))[0];
   assert.equal(card.name, "⚠ Video tidak terbaca");
-  assert.match(card.quality, /^V2 — luciferdonghua\.in: halaman embed tidak memuat tautan video \(1 KB; iframe player\.unknown\.example, skrip tersandi\)/);
+  assert.match(card.quality, /^V2 — luciferdonghua\.org: halaman embed tidak memuat tautan video \(1 KB; iframe player\.unknown\.example, skrip tersandi\)/);
 });
 
 test("embed pages: a wrapper whose player gives nothing says so", async () => {

@@ -8,7 +8,7 @@ const { load, at, V3, mirrorPage, okPage, rumbleApi, dmMeta, epItem, epList, wpA
 
 const AX = "https://animexin.dev";
 // Second theme site for the engine tests below (they used data shaped like a site that no longer exists).
-const DK = "https://luciferdonghua.in";
+const DK = "https://luciferdonghua.org";
 
 const tmdbTv = (id, body) => at("https://api.themoviedb.org/3/tv/" + id + "?language=en-US&append_to_response=alternative_titles&api_key=" + V3, body);
 const tmdbMovie = (id, body) => at("https://api.themoviedb.org/3/movie/" + id + "?language=en-US&append_to_response=alternative_titles&api_key=" + V3, body);
@@ -33,7 +33,7 @@ test("animexin: right series, an episode whose slug lacks 'episode', and languag
     ["Dtube Indo AX", "https://d.tube/#!/v/axindo/abc"],
     ["Hardsub Indonesia Mega AX", "https://mega.nz/embed/abcdef"],
     ["Hardsub Indonesia Rumble AX", "https://rumble.com/embed/v5indo/"],
-    ["All Sub Streamwish AX", "https://streamwish.example/e/abc123"],
+    ["All Sub Awish AX", "https://awish.example/e/abc123"],
     ["All Sub Player Dood AX", "https://dood.example/e/abc123"]
   ];
   const routes = [
@@ -70,7 +70,7 @@ test("animexin: right series, an episode whose slug lacks 'episode', and languag
 
   // Mixed-case private Dailymotion ids survive; unsupported hosts are never contacted.
   assert.ok(calls.some((c) => c.url === "https://www.dailymotion.com/player/metadata/video/k4ou2CRTOaQbODM5Vk6"));
-  assert.ok(!calls.some((c) => /mega\.nz|streamwish|dood\./.test(c.url)), "Mega / Streamwish / Dood must be skipped");
+  assert.ok(!calls.some((c) => /mega\.nz|awish|dood\./.test(c.url)), "Mega / Awish / Dood must be skipped");
   // The widget's episode 61 belongs to another series and must not be used.
   assert.ok(!calls.some((c) => /guardian-of-daxia/.test(c.url)));
   assert.ok(streams.every((s) => s.headers["User-Agent"] && s.headers.Referer));
@@ -265,7 +265,7 @@ test("donghuastream: season 2 episode 22 is the site's episode 48, and episode 4
 });
 
 /* ===================== LuciferDonghua ===================== */
-const LD = "https://luciferdonghua.in";
+const LD = "https://luciferdonghua.org";
 // Rows as the real "All Episodes" grid renders them: "4K Ep N Episode N <date>", older ones with "-ep-N" URLs.
 const ldRow = (slug, label) => '<li><a href="' + LD + "/" + slug + '/"><div class="epl-title">' + label + "</div></a></li>";
 const ldList = '<div class="eplister"><ul>' + [
@@ -287,7 +287,7 @@ function ldRoutes() {
     at(LD + "/renegade-immortal-xian-ni-episode-166-lucifer-donghua/", mirrorPage([
       ["[4K] Indo + Eng [Dailymotion Little Ads - Server]", "https://geo.dailymotion.com/player/xldm.html?video=kLuciferPrivate1"],
       ["[4K] Eng [RUMBEL- Server]", "https://rumble.com/embed/v5lucifer/"],
-      ["[4K] Eng [VID HIDE Server with ads]", "https://vidhide.example/e/abc"],
+      ["[4K] Eng [FILEMOON Server with ads]", "https://filemoon.example/e/abc"],
       ["[4K] Eng [OK.RU- Server]", "https://ok.ru/videoembed/777"]
     ])),
     at("https://www.dailymotion.com/player/metadata/video/kLuciferPrivate1", dmMeta("kl")),
@@ -298,7 +298,7 @@ function ldRoutes() {
   ];
 }
 
-test("luciferdonghua: bracketed alias and year in the title, and the real server labels (Indonesian option first, VidHide never contacted)", async () => {
+test("luciferdonghua: bracketed alias and year in the title, and the real server labels (Indonesian option first, Filemoon never contacted)", async () => {
   const { provider, calls } = load("luciferdonghua.js", ldRoutes(), V3);
   const streams = await provider.getStreams("62940", "tv", 1, 166);
   const titles = streams.map((s) => s.title);
@@ -309,7 +309,7 @@ test("luciferdonghua: bracketed alias and year in the title, and the real server
   // The site spells it "RUMBEL", so the real source name is appended; "OK.RU" already contains the source and is not repeated.
   assert.ok(titles.includes("[4K] Eng [RUMBEL- Server] • Rumble • 720p"));
   assert.ok(titles.includes("[4K] Eng [OK.RU- Server] • 720p"));
-  assert.ok(!calls.some((c) => /vidhide/.test(c.url)), "VidHide needs scripts this project does not run");
+  assert.ok(!calls.some((c) => /filemoon/.test(c.url)), "Filemoon needs scripts this project does not run");
   assert.ok(streams.every((s) => s.headers.Referer && s.headers["User-Agent"]));
 });
 
