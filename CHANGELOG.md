@@ -1,6 +1,40 @@
 # Changelog
 
-Nomor versi di judul adalah nomor rilis repo. Provider berbasis tema (Anichin, Animexin, DonghuaStream, DonghuaKing) berbagi nomor versi; perubahan Bilibili dan Odysee dicatat di entri yang sama dengan versinya sendiri.
+Nomor versi di judul adalah nomor rilis repo. Provider berbasis mesin bersama (Anichin, Animexin, DonghuaStream, LuciferDonghua, DonghuaWorld, AnimeChina, DongSub) berbagi nomor versi; perubahan Bilibili dan Odysee dicatat di entri yang sama dengan versinya sendiri.
+
+## 1.10.0
+
+Memasukkan skrip "final" (Node, oleh rapsyncfox) yang Anda kirim ke format provider Nuvio. Skrip aslinya adalah scraper command-line (kelas Node dengan `async`, `URL`, `BigInt`, `Buffer`, `setTimeout`), bukan provider Nuvio, jadi bagian pentingnya dipindahkan ke mesin bersama dalam ES5 dan tidak ditempel apa adanya.
+
+### Provider baru
+- **DonghuaWorld** (donghuaworld.com): tema WordPress yang sama dengan Anichin; cukup header sendiri. Pemutar bawaan halaman (`player-embed`, biasanya Dailymotion) dan dropdown server dibaca.
+- **AnimeChina** (animechina.my.id): tata letak sendiri (`/watch/<slug>/` dan `?episode=N`, dropdown `id="cars"`). Pencarian dan daftar episodenya ditulis sebagai `SITE_HOOKS` di header file; widget yang memuat episode serial lain diabaikan.
+- **DongSub** (dongsub.org): tata letak sendiri (`/anime/<slug>`, `/category/<slug>`, episode di `/<tahun>/<slug>.html`). Halaman kategori (daftar lengkap) dicoba lebih dulu karena halaman serial hanya memuat episode terbaru. Server dibaca dari tombol `data-src` / `data-url`.
+
+### Mesin bersama
+- **DTube** (`play.d.tube`, `d.tube/?v=`): id base58 diubah menjadi UUID folder HLS di CDN DTube, lalu dicek. Dihitung dengan aritmetika byte biasa (tanpa `BigInt`, yang mungkin tidak ada di runtime Nuvio); hasilnya dicocokkan dengan `BigInt` di test.
+- **Pemutar terkemas**: halaman pemutar keluarga VidHide (`morencius`, `yurn.online`, `vidhide`, `streamwish`) dan StreamRuby (`rubyvidhub`, `streamruby`, `rubystm`, `stmruby`, `nuvorel`) menaruh tautan videonya di dalam skrip `eval(function(p,a,c,k,e,d)...)` standar. Skrip itu dibuka dengan penggantian kata memakai kamus halaman itu sendiri, lalu `var links` (`hls2` > `hls4` > `hls3`) diperiksa satu per satu sebelum ditawarkan; keluarga StreamRuby dibaca lewat tautan `.m3u8`/`.mp4` di dalamnya. Tidak ada token, kunci, atau login yang dibuat atau ditembus.
+- Dropdown server dengan `id="cars"` dan tombol/daftar `data-src`/`data-url` ikut dibaca (bukan `<img data-src>`).
+- `SITE_HOOKS` (opsional di header file): situs yang tata letaknya bukan tema WordPress mengganti dua fungsi, `search` dan `parseEpisodes`. Mesinnya tetap identik di semua file.
+
+### Diubah
+- **LuciferDonghua** memakai `luciferdonghua.org`, mengikuti skrip final Anda (sebelumnya `.in`). Domainnya satu variabel (`BASE`) di header `providers/luciferdonghua.js`.
+- **Streamwish dan VidHide tidak lagi dilewati.** README dan test lama mencatat keduanya dilewati; kini dibaca lewat cara di atas. Mega, Dood, Filemoon, Mixdrop, Streamtape, `awish`/`hlswish`/`embedwish`, dan host lain di daftar `UNREADABLE_HOSTS` tetap tidak pernah dihubungi.
+
+### Tidak dibawa dari skrip
+- **LK21** tidak ditambahkan. Itu situs film dan serial umum, bukan donghua, dan saya tidak memperluas proyek ini ke sana.
+- **Subtitle terpisah** (trek `.vtt` DTube, `captions` skrip) tidak dibawa: format stream Nuvio yang dipakai proyek ini hanya punya `name`, `title`, `url`, `quality`, `headers`, dan `size`.
+- Fitur browsing skrip (beranda, jadwal, genre, daftar) tidak relevan untuk provider Nuvio.
+
+### Belum terbukti
+- Ketiga situs baru dan kedua resolver baru belum pernah dijalankan ke situs sungguhan; semua test memakai jaringan tiruan yang bentuknya mengikuti halaman di skrip Anda.
+
+### Versi
+- Semua provider berbasis mesin bersama: 1.10.0. Dailymotion 1.0.1, Bilibili 1.2.1, Odysee 1.1.4 (tidak berubah).
+
+### Repo
+- `tests/new-sites.test.js` (12 test: DTube, dua keluarga pemutar terkemas, DonghuaWorld, AnimeChina, DongSub). Uji mutasi: 5 test mesin gagal di mesin 1.9.0.
+- Test lama yang memakai Streamwish/VidHide sebagai contoh "host yang dilewati" kini memakai Dood, Awish, dan Filemoon.
 
 ## 1.9.0
 
